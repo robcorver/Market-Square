@@ -61,12 +61,12 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
       body: SafeArea(
         minimum: const EdgeInsets.all(8.0),
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           spacing: 10,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Spacer(flex: 1),
 
             // Welcome message
             Text(
@@ -167,7 +167,7 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Text('Cancel'),
             ),
 
-            Spacer(flex: 2),
+            //Spacer(flex: 2),
 
             // Navigation to Registration Page
             Row(
@@ -193,6 +193,7 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
