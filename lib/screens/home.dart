@@ -58,8 +58,15 @@ class HomeScreen extends StatelessWidget {
             ),
 
             OutlinedButton(
-              onPressed: () {
-                authService.signOut();
+              onPressed: () async{
+                try {
+                  await authService.signOut();
+                } catch (e) {
+                  debugPrint('$e');
+                }
+
+                if (!context.mounted) return;
+
                 context.read<UserProvider>().clearUser();
                 Navigator.pushNamedAndRemoveUntil(
                   context,

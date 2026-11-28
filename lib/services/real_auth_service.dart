@@ -51,6 +51,7 @@ class RealAuthService implements AuthService {
       final String lastName = userProfile['last_name'] as String;
       final String? firstName = userProfile['first_name'] as String?;
       final String? displayName = userProfile['display_name'] as String?;
+      final String? termsVersion = userProfile['terms_version'] as String?;
 
       return SignInResult(
         outcome: SignInOutcome.signedIn,
@@ -60,6 +61,7 @@ class RealAuthService implements AuthService {
           lastName: lastName,
           firstName: firstName,
           displayName: displayName,
+          termsVersion: termsVersion,
         ),
       );
     } on AuthRetryableFetchException catch (e) {

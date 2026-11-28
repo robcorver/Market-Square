@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:market_square/models/user_model.dart';
 
@@ -11,6 +12,10 @@ class UserProvider extends ChangeNotifier {
   // Methods for updating UserProvider
   void setUser(UserModel user) {
     _user = user;
+    
+    if(kDebugMode){
+      debugPrint('$user');
+    }
     notifyListeners();
   }
 

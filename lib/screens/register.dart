@@ -6,7 +6,7 @@ import 'package:market_square/screens/privacy_policy.dart';
 import 'package:market_square/services/real_property_service.dart';
 import 'package:market_square/services/property_service.dart';
 import 'package:market_square/services/request_service.dart';
-import 'package:market_square/services/fake_request_service.dart';
+import 'package:market_square/services/real_request_service.dart';
 import 'package:market_square/models/fetch_outcome.dart';
 import 'package:market_square/routes/route.dart';
 import 'package:email_validator/email_validator.dart';
@@ -29,7 +29,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
   String? selectedBuildingId;
   List<DropdownMenuEntry<String>> unitList = [];
   String? selectedUnitId;
-  final RequestService requestService = FakeRequestService();
+  final RequestService requestService = RealRequestService();
   bool acceptedTerms = false;
   final TapGestureRecognizer termsRecognizer = TapGestureRecognizer();
   final TapGestureRecognizer privacyRecognizer = TapGestureRecognizer();
@@ -302,6 +302,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
                           emailAddress: emailController.text,
                           buildingId: buildingId,
                           unitId: unitId,
+                          termsVersion: TermsAndConditions.version,
                         );
 
                         final outcome = await requestService.submitRegistration(

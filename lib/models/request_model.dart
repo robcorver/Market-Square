@@ -8,6 +8,7 @@ class NewTenantRequestModel {
     required this.emailAddress,
     required this.buildingId,
     required this.unitId,
+    required this.termsVersion,
     this.firstName,
   });
 
@@ -15,7 +16,18 @@ class NewTenantRequestModel {
   final String emailAddress;
   final String buildingId;
   final String unitId;
+  final String termsVersion;
   final String? firstName;
+
+  Map<String, dynamic> toMap() => {
+          'type': RequestType.registration.name,
+          'first_name': firstName,
+          'last_name': lastName,
+          'email': emailAddress,
+          'building_id': buildingId,
+          'apartment_id': unitId,
+          'terms_version': termsVersion,
+        };
 }
 
 class RequestModel {
