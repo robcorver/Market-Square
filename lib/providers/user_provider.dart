@@ -12,8 +12,8 @@ class UserProvider extends ChangeNotifier {
   // Methods for updating UserProvider
   void setUser(UserModel user) {
     _user = user;
-    
-    if(kDebugMode){
+
+    if (kDebugMode) {
       debugPrint('$user');
     }
     notifyListeners();

@@ -18,6 +18,6 @@ class UserModel {
   final String? termsVersion;
 
   @override
-  String toString() => 
-  'UserModel(role: $role, lastName: $lastName, firstName: $firstName, displayName: $displayName, termsVersion: $termsVersion)';
+  String toString() =>
+      'UserModel(role: $role, lastName: $lastName, firstName: $firstName, displayName: $displayName, termsVersion: $termsVersion)';
 }

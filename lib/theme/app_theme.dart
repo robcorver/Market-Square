@@ -101,6 +101,7 @@ class AppTheme {
 
       // App Bar Styling
       appBarTheme: AppBarTheme(
+        //titleTextStyle: font.titleSmall,
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         centerTitle: true,

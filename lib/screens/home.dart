@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
             ),
 
             OutlinedButton(
-              onPressed: () async{
+              onPressed: () async {
                 try {
                   await authService.signOut();
                 } catch (e) {
@@ -75,6 +75,13 @@ class HomeScreen extends StatelessWidget {
                 );
               },
               child: Text('Sign Out'),
+            ),
+
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pushNamed(context, AppRoutes.adminDashboard);
+              },
+              child: Text('to Request Dashboard'),
             ),
 
             Spacer(flex: 2),

@@ -6,6 +6,7 @@ import 'package:market_square/screens/sign_in.dart';
 import 'package:market_square/screens/register.dart';
 import 'package:market_square/screens/register_success.dart';
 import 'package:market_square/screens/home.dart';
+import 'package:market_square/screens/admin_dashboard.dart';
 import 'package:market_square/screens/colors.dart'; //TEMPORARY
 
 class AppRoutes {
@@ -15,6 +16,7 @@ class AppRoutes {
   static const String register = '/register';
   static const String registerSuccess = '/success';
   static const String home = '/home';
+  static const String adminDashboard = '/admin';
   static const String colors = '/colors';
 
   // Lookup Table
@@ -24,6 +26,7 @@ class AppRoutes {
     register: (context) => RegistrationForm(),
     registerSuccess: (context) => RegisterSuccessScreen(),
     home: (context) => HomeScreen(),
+    adminDashboard: (context) => AdminDashboard(),
     colors: (context) => ColorPalettePreviewScreen(),
   };
 }
