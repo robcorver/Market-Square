@@ -2,10 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:market_square/models/user_model.dart';
 import 'package:market_square/models/user_role.dart';
+import 'package:market_square/models/validation_status.dart';
 import 'package:market_square/services/auth_service.dart';
 
 class RealAuthService implements AuthService {
   final client = Supabase.instance.client;
+
+  @override
+  Future<SignUpOutcome> signUp(
+    String emailAddress,
+    String password,
+    SignUpModel user,
+  ) async {
+    try {
+      await client.auth.signUp(
+        email: emailAddress,
+        password: password,
+        data: user.toMap(),
+      );
+      await signOut();
+      return SignUpOutcome.registered;
+    } on AuthApiException catch (e) {
+      debugPrint('$e');
+      if (e.code == 'email_address_invalid' || e.code == 'user_already_exists') {
+        return SignUpOutcome.invalidData;
+      }
+      return SignUpOutcome.error;
+    } catch (e) {
+      debugPrint('$e');
+      return SignUpOutcome.error;
+    }
+  }
 
   @override
   Future<SignInResult> signIn(String emailAddress, String password) async {
@@ -30,6 +57,30 @@ class RealAuthService implements AuthService {
       if (userProfile == null) {
         await client.auth.signOut();
         return SignInResult(outcome: SignInOutcome.error);
+      }
+
+      // Check validationStatus
+      ValidationStatus validationStatus;
+
+      try {
+        validationStatus = ValidationStatus.values.byName(userProfile['validation_status'] as String);
+      } catch (e) {
+        debugPrint('$e');
+        validationStatus = ValidationStatus.pending;
+      }
+
+      switch (validationStatus) {
+        case ValidationStatus.approved:
+          break;
+        case ValidationStatus.pending:
+          await client.auth.signOut();
+          return SignInResult(outcome: SignInOutcome.validationPending);
+        case ValidationStatus.rejected:
+          await client.auth.signOut();
+          return SignInResult(outcome: SignInOutcome.validationRejected);
+        case ValidationStatus.unknown:
+          await client.auth.signOut();
+          return SignInResult(outcome: SignInOutcome.error);
       }
 
       // User De-Activated
@@ -66,12 +117,14 @@ class RealAuthService implements AuthService {
       );
     } on AuthRetryableFetchException catch (e) {
       debugPrint('$e');
+      await client.auth.signOut();
       return SignInResult(outcome: SignInOutcome.error);
     } on AuthException catch (e) {
       debugPrint('$e');
       return SignInResult(outcome: SignInOutcome.invalidCredentials);
     } catch (e) {
       debugPrint('$e');
+      await client.auth.signOut();
       return SignInResult(outcome: SignInOutcome.error);
     }
   }

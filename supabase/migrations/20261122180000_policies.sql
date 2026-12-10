@@ -38,19 +38,12 @@ create policy "support can delete all requests"
   to authenticated
   using (( SELECT public.is_support() AS is_support));
 
-drop policy if exists "non-users can raise registration requests" on public.requests;
-create policy "non-users can raise registration requests"
-  on public.requests
-  for insert
-  to anon
-  with check (((type = 'registration'::request_type) AND (status = 'pending'::request_status) AND (submitted_by IS NULL)));
-
 drop policy if exists "users can raise support and feature requests" on public.requests;
 create policy "users can raise support and feature requests"
   on public.requests
   for insert
   to authenticated
-  with check (((type <> 'registration'::request_type) AND (status = 'pending'::request_status) AND (submitted_by = auth.uid())));
+  with check (((status = 'pending'::request_status) AND (submitted_by = auth.uid())));
 
 drop policy if exists "admin and support can view all requests" on public.requests;
 create policy "admin and support can view all requests"
@@ -65,14 +58,6 @@ create policy "users can view their own requests"
   for select
   to authenticated
   using ((auth.uid() = submitted_by));
-
-drop policy if exists "admin can update registration requests" on public.requests;
-create policy "admin can update registration requests"
-  on public.requests
-  for update
-  to authenticated
-  using (((type = 'registration'::request_type) AND ( SELECT public.is_admin_or_support() AS is_admin_or_support)))
-  with check (((type = 'registration'::request_type) AND ( SELECT public.is_admin_or_support() AS is_admin_or_support)));
 
 drop policy if exists "support can update all requests" on public.requests;
 create policy "support can update all requests"

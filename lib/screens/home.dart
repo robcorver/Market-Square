@@ -8,7 +8,7 @@ import 'package:market_square/services/auth_service.dart';
 import 'package:market_square/services/real_auth_service.dart';
 
 class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key});
+  const HomeScreen({super.key});
 
   String greeting(UserModel? user) {
     return user?.displayName ?? user?.firstName ?? 'Neighbor';

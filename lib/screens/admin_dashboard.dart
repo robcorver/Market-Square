@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:market_square/models/fetch_outcome.dart';
-import 'package:market_square/models/request_model.dart';
-import 'package:market_square/services/request_service.dart';
-import 'package:market_square/services/real_request_service.dart';
+import 'package:market_square/models/user_model.dart';
+import 'package:market_square/models/validation_status.dart';
+import 'package:market_square/services/user_service.dart';
+import 'package:market_square/services/real_user_service.dart';
+import 'package:market_square/models/submission_outcome.dart';
 import 'package:intl/intl.dart';
 import 'package:market_square/widgets/confirm_dialog.dart';
 
@@ -17,13 +19,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
   // Define State Objects
   bool isLoading = true;
   String? onScreenMessage;
-  final RequestService requestService = RealRequestService();
-  List<RequestModel> requestsList = [];
+  final UserService userService = RealUserService();
+  List<RegistrationReviewModel> registrationsList = [];
 
   @override
   void initState() {
     super.initState();
-    loadRequests();
+    loadRegistrations();
   }
 
   // Generate on-screen message
@@ -37,60 +39,60 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  String messageForRequestUpdates(SubmissionOutcome outcome) {
+  String messageForRegistrationUpdates(SubmissionOutcome outcome) {
     switch (outcome) {
       case SubmissionOutcome.accepted:
         {
           return 'Request Updated Successfully';
-      }
+        }
       case SubmissionOutcome.invalid:
         {
           return 'Request Already Updated';
-      }
+        }
       case SubmissionOutcome.error:
         {
           return 'Something went wrong on our side, try again later';
-      }
+        }
     }
   }
 
   // Fetch all requests
-  Future <void> loadRequests() async {
+  Future<void> loadRegistrations() async {
     setState(() {
       onScreenMessage = null;
       isLoading = true;
     });
 
-    final allRequests = await requestService.getRequests(
-      status: RequestStatus.pending,
-      type: RequestType.registration,
+    final allRegistrations = await userService.getRegistrations(
+      ValidationStatus.pending,
     );
 
     if (!mounted) return;
 
     // Map allRequests to list of requests
-    switch (allRequests.outcome) {
+    switch (allRegistrations.outcome) {
       case FetchOutcome.error:
         setState(() {
-          onScreenMessage = messageFor(allRequests.outcome);
+          onScreenMessage = messageFor(allRegistrations.outcome);
           isLoading = false;
         });
 
       case FetchOutcome.success:
         setState(() {
-          requestsList = allRequests.requests;
+          registrationsList = allRegistrations.registrations;
           isLoading = false;
         });
     }
   }
 
   // Update Registration Request
-  Future <void> updateRequest(String id, RequestStatus status, 
-    String title, String message) async{
-
-    final confirmed = await confirmAction(
-      context, title,
-      message);
+  Future<void> updateRegistration(
+    String id,
+    ValidationStatus status,
+    String title,
+    String message,
+  ) async {
+    final confirmed = await confirmAction(context, title, message);
 
     if (!confirmed) return;
 
@@ -101,22 +103,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
       onScreenMessage = null;
     });
 
-    final outcome = await requestService
-      .approveRejectRequest(
-        id, status,
-      );
+    final outcome = await userService.approveRejectRegistration(id, status);
 
     if (!mounted) return;
 
-    await loadRequests();
+    await loadRegistrations();
 
     if (!mounted) return;
 
     setState(() {
-      onScreenMessage = messageForRequestUpdates(outcome);
-    }); 
+      onScreenMessage = messageForRegistrationUpdates(outcome);
+    });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -135,23 +133,25 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
             if ((isLoading == false) &&
                 (onScreenMessage == null) &&
-                (requestsList.isEmpty))
+                (registrationsList.isEmpty))
               Text('No pending registration requests')
             else
               Expanded(
                 child: ListView.separated(
-                  itemCount: requestsList.length,
+                  itemCount: registrationsList.length,
                   itemBuilder: (context, index) {
-                    final item = requestsList[index];
+                    final item = registrationsList[index];
 
                     return ListTile(
                       leading: (item.createdDate == null)
                           ? Text('-')
                           : Text(DateFormat.yMMMd().format(item.createdDate!)),
-                      title: Text(item.lastName),
+                      title: Text(
+                        '${item.firstName != null ? '${item.firstName} ' : ''}${item.lastName}',
+                      ),
                       isThreeLine: true,
                       subtitle: Text(
-                        '${item.buildingName ?? '-'}, ${item.aptNumber ?? '-'}',
+                        '${item.buildingName ?? '-'}, ${item.unitNumber ?? '-'}',
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -162,26 +162,38 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               color: Colors.green,
                             ),
                             tooltip: 'Approve',
-                            onPressed: (isLoading == true ? null
+                            onPressed: (isLoading == true
+                                ? null
                                 : () async {
-                                  String title = 'Approve Request';
-                                  String message = 'Are you sure you want to approve this request, this cannot be undone';
-                                  
-                                  updateRequest(item.id, RequestStatus.approved, title, message);
-                                  }
-                                ),
+                                    String title = 'Approve Registration';
+                                    String message =
+                                        'Are you sure you want to approve this registration, this cannot be undone';
+
+                                    updateRegistration(
+                                      item.id,
+                                      ValidationStatus.approved,
+                                      title,
+                                      message,
+                                    );
+                                  }),
                           ),
                           IconButton(
                             icon: const Icon(Icons.block, color: Colors.red),
                             tooltip: 'Reject',
-                            onPressed: (isLoading == true ? null
+                            onPressed: (isLoading == true
+                                ? null
                                 : () async {
-                                  String title = 'Reject Request';
-                                  String message = 'Are you sure you want to reject this request, this cannot be undone';
-                                  
-                                  updateRequest(item.id, RequestStatus.rejected, title, message);
-                                  }
-                                ),
+                                    String title = 'Reject Registration';
+                                    String message =
+                                        'Are you sure you want to reject this registration, this cannot be undone';
+
+                                    updateRegistration(
+                                      item.id,
+                                      ValidationStatus.rejected,
+                                      title,
+                                      message,
+                                    );
+                                  }),
                           ),
                         ],
                       ),

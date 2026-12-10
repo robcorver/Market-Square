@@ -77,6 +77,7 @@ class AppTheme {
   static final ButtonStyle baseButtonStyle = ButtonStyle(
     shape: WidgetStatePropertyAll(StadiumBorder()), // shape
     minimumSize: WidgetStatePropertyAll(Size(250, 80)),
+    textStyle: WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.bold)),
   );
 
   // Base Textfield Theme --> Surface / OnSurface color, Primary for Text
@@ -93,7 +94,8 @@ class AppTheme {
 
       // Button Styling
       elevatedButtonTheme: ElevatedButtonThemeData(style: baseButtonStyle),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: baseButtonStyle),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: baseButtonStyle.copyWith(
+        side: const WidgetStatePropertyAll(BorderSide(width: 2.0)))),
       filledButtonTheme: FilledButtonThemeData(style: baseButtonStyle),
 
       // Input Form Styling

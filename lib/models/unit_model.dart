@@ -2,10 +2,10 @@ class UnitModel {
   UnitModel({
     required this.id,
     required this.buildingId,
-    required this.aptNumber,
+    required this.unitNumber,
   });
 
   final String id;
   final String buildingId;
-  final String aptNumber;
+  final String unitNumber;
 }

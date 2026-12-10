@@ -25,7 +25,7 @@ class NewTenantRequestModel {
     'last_name': lastName,
     'email': emailAddress,
     'building_id': buildingId,
-    'apartment_id': unitId,
+    'unit_id': unitId,
     'terms_version': termsVersion,
   };
 }
@@ -40,7 +40,7 @@ class RequestModel {
     this.buildingId,
     this.buildingName,
     this.unitId,
-    this.aptNumber,
+    this.unitNumber,
     this.firstName,
     this.createdDate,
     this.resolvedDate,
@@ -54,7 +54,7 @@ class RequestModel {
   final String? buildingId;
   final String? buildingName;
   final String? unitId;
-  final String? aptNumber;
+  final String? unitNumber;
   final String? firstName;
   final DateTime? createdDate;
   final DateTime? resolvedDate;

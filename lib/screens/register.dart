@@ -1,12 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:market_square/models/request_model.dart';
+import 'package:market_square/models/user_model.dart';
 import 'package:market_square/screens/terms_and_conditions.dart';
 import 'package:market_square/screens/privacy_policy.dart';
 import 'package:market_square/services/real_property_service.dart';
 import 'package:market_square/services/property_service.dart';
-import 'package:market_square/services/request_service.dart';
-import 'package:market_square/services/real_request_service.dart';
+import 'package:market_square/services/auth_service.dart';
+import 'package:market_square/services/real_auth_service.dart';
 import 'package:market_square/models/fetch_outcome.dart';
 import 'package:market_square/routes/route.dart';
 import 'package:email_validator/email_validator.dart';
@@ -20,31 +20,40 @@ class RegistrationForm extends StatefulWidget {
 
 class _RegistrationFormState extends State<RegistrationForm> {
   // State objects
+  /// Form handling
   bool isLoading = false;
   String? onScreenMessage;
+  final TapGestureRecognizer termsRecognizer = TapGestureRecognizer();
+  final TapGestureRecognizer privacyRecognizer = TapGestureRecognizer();
+
+  /// Form fields
+  final TextEditingController firstNameController = TextEditingController();
   final TextEditingController lastNameController = TextEditingController();
-  final TextEditingController emailController = TextEditingController();
-  final PropertyService propertyService = RealPropertyService();
   List<DropdownMenuEntry<String>> buildingsList = [];
   String? selectedBuildingId;
   List<DropdownMenuEntry<String>> unitList = [];
   String? selectedUnitId;
-  final RequestService requestService = RealRequestService();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController passwordConfirmController =
+      TextEditingController();
   bool acceptedTerms = false;
-  final TapGestureRecognizer termsRecognizer = TapGestureRecognizer();
-  final TapGestureRecognizer privacyRecognizer = TapGestureRecognizer();
+
+  /// Services
+  final PropertyService propertyService = RealPropertyService();
+  final AuthService authService = RealAuthService();
 
   // Generate on-screen message
-  String messageFor(SubmissionOutcome outcome) {
+  String messageFor(SignUpOutcome outcome) {
     switch (outcome) {
-      case SubmissionOutcome.error:
+      case SignUpOutcome.error:
         return 'Something went wrong on our side, try again later';
 
-      case SubmissionOutcome.invalid:
+      case SignUpOutcome.invalidData:
         return 'Form not accepted, please review inputs';
 
-      case SubmissionOutcome.accepted:
-        return "Form submitted, you'll receive an email once it's been reviewed";
+      case SignUpOutcome.registered:
+        return "Account created, confirm your email address. Your account will be activated after review";
     }
   }
 
@@ -95,7 +104,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
           unitList = buildingUnits.units
               .map(
                 (unit) =>
-                    DropdownMenuEntry(label: unit.aptNumber, value: unit.id),
+                    DropdownMenuEntry(label: unit.unitNumber, value: unit.id),
               )
               .toList();
         });
@@ -128,8 +137,11 @@ class _RegistrationFormState extends State<RegistrationForm> {
 
   @override
   void dispose() {
+    firstNameController.dispose();
     lastNameController.dispose();
     emailController.dispose();
+    passwordController.dispose();
+    passwordConfirmController.dispose();
     termsRecognizer.dispose();
     privacyRecognizer.dispose();
     super.dispose();
@@ -143,6 +155,33 @@ class _RegistrationFormState extends State<RegistrationForm> {
         ? 'Invalid email address'
         : null);
 
+    String? invalidPasswordError =
+        (passwordController.text.isNotEmpty &&
+            (passwordController.text.length < 8))
+        ? 'Password must be at least 8 characters'
+        : null;
+
+    String? invalidPasswordConfirmError =
+        (passwordConfirmController.text.isNotEmpty &&
+            passwordController.text != passwordConfirmController.text)
+        ? 'Passwords must match'
+        : null;
+
+    bool canSubmit() {
+      if (lastNameController.text.trim().isEmpty ||
+          selectedBuildingId == null ||
+          selectedUnitId == null ||
+          !EmailValidator.validate(emailController.text.trim()) ||
+          passwordController.text.length < 8 ||
+          passwordController.text != passwordConfirmController.text ||
+          !acceptedTerms ||
+          isLoading) {
+        return false;
+      } else {
+        return true;
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text('Create Account')),
       body: SafeArea(
@@ -150,7 +189,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10.0,
+            spacing: 8.0,
             children: [
               // Intro Text
               Text(
@@ -177,6 +216,18 @@ class _RegistrationFormState extends State<RegistrationForm> {
 
               // Form Fields
               Text(
+                'First Name',
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              TextField(
+                controller: firstNameController,
+                onChanged: (value) {
+                  setState(() {});
+                },
+              ),
+
+              Text(
                 'Last Name',
                 style: Theme.of(context).textTheme.bodyLarge
                     ?.copyWith(fontWeight: FontWeight.bold),
@@ -186,23 +237,6 @@ class _RegistrationFormState extends State<RegistrationForm> {
                 onChanged: (value) {
                   setState(() {});
                 },
-              ),
-
-              Text(
-                'Email Address',
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              TextField(
-                keyboardType: TextInputType.emailAddress,
-                controller: emailController,
-                onChanged: (value) {
-                  setState(() {});
-                },
-                decoration: InputDecoration(
-                  hintText: 'example@email.com',
-                  errorText: invalidEmailError,
-                ),
               ),
 
               Text(
@@ -227,7 +261,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
               ),
 
               Text(
-                'Apartment Unit',
+                'Unit',
                 style: Theme.of(context).textTheme.bodyLarge
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
@@ -242,6 +276,51 @@ class _RegistrationFormState extends State<RegistrationForm> {
                     selectedUnitId = value;
                   });
                 },
+              ),
+
+              Text(
+                'Email Address',
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              TextField(
+                keyboardType: TextInputType.emailAddress,
+                controller: emailController,
+                onChanged: (value) {
+                  setState(() {});
+                },
+                decoration: InputDecoration(
+                  hintText: 'example@email.com',
+                  errorText: invalidEmailError,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              TextField(
+                controller: passwordController,
+                onChanged: (value) {
+                  setState(() {});
+                },
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  errorText: invalidPasswordError,
+                  hintText: 'Enter Password',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              TextField(
+                controller: passwordConfirmController,
+                onChanged: (value) {
+                  setState(() {});
+                },
+                obscureText: true,
+                decoration: InputDecoration(
+                  errorText: invalidPasswordConfirmError,
+                  hintText: 'Confirm Password',
+                  border: OutlineInputBorder(),
+                ),
               ),
 
               CheckboxListTile(
@@ -274,15 +353,8 @@ class _RegistrationFormState extends State<RegistrationForm> {
               ),
 
               FilledButton(
-                onPressed:
-                    (lastNameController.text.trim().isEmpty ||
-                        !EmailValidator.validate(emailController.text.trim()) ||
-                        selectedBuildingId == null ||
-                        selectedUnitId == null ||
-                        !acceptedTerms ||
-                        isLoading)
-                    ? null
-                    : () async {
+                onPressed: canSubmit()
+                    ? () async {
                         // Guard: stop if no building or unit are selected
                         final buildingId = selectedBuildingId;
                         final unitId = selectedUnitId;
@@ -297,23 +369,26 @@ class _RegistrationFormState extends State<RegistrationForm> {
                         });
 
                         // Make call
-                        NewTenantRequestModel request = NewTenantRequestModel(
-                          lastName: lastNameController.text,
-                          emailAddress: emailController.text,
+                        final firstName = firstNameController.text.trim();
+
+                        SignUpModel user = SignUpModel(
+                          firstName: firstName.isEmpty ? null : firstName,
+                          lastName: lastNameController.text.trim(),
                           buildingId: buildingId,
                           unitId: unitId,
                           termsVersion: TermsAndConditions.version,
                         );
 
-                        final outcome = await requestService.submitRegistration(
-                          request,
+                        final outcome = await authService.signUp(
+                          emailController.text.trim(),
+                          passwordController.text,
+                          user,
                         );
 
-                        // if no longer on screen
                         if (!mounted) return;
 
-                        // Process Result
-                        if (outcome == SubmissionOutcome.accepted) {
+                        // Parse return
+                        if (outcome == SignUpOutcome.registered) {
                           Navigator.pushNamedAndRemoveUntil(
                             context,
                             AppRoutes.registerSuccess,
@@ -325,7 +400,8 @@ class _RegistrationFormState extends State<RegistrationForm> {
                             onScreenMessage = messageFor(outcome);
                           });
                         }
-                      },
+                      }
+                    : null,
                 child: Text('Submit'),
               ),
             ],

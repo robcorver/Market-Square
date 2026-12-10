@@ -40,14 +40,14 @@ class RealPropertyService implements PropertyService {
           .from('units')
           .select()
           .eq('building_id', buildingId)
-          .order('apartment_number', ascending: true);
+          .order('unit_number', ascending: true);
 
       final List<UnitModel> allUnits = rows
           .map(
             (row) => UnitModel(
               id: row['id'] as String,
               buildingId: row['building_id'] as String,
-              aptNumber: row['apartment_number'] as String,
+              unitNumber: row['unit_number'] as String,
             ),
           )
           .toList();

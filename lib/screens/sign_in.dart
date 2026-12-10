@@ -8,7 +8,7 @@ import 'package:market_square/services/auth_service.dart';
 import 'package:market_square/services/real_auth_service.dart';
 
 class SignInScreen extends StatefulWidget {
-  SignInScreen({super.key});
+  const SignInScreen({super.key});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -34,6 +34,10 @@ class _SignInScreenState extends State<SignInScreen> {
         return 'Something went wrong on our end, please try again later';
       case SignInOutcome.invalidCredentials:
         return 'Incorrect email or password, try again';
+      case SignInOutcome.validationPending:
+        return 'Your account is being reviewed, try again later';
+      case SignInOutcome.validationRejected:
+        return "Your account wasn't approved, contact your Administrator";
       case SignInOutcome.accountSuspended:
         return 'Account suspended, contact the Administrator';
       case SignInOutcome.signedIn:

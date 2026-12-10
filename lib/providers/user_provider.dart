@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:market_square/models/user_model.dart';
 
 class UserProvider extends ChangeNotifier {

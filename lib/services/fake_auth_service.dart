@@ -4,6 +4,15 @@ import 'package:market_square/services/auth_service.dart';
 
 class FakeAuthService implements AuthService {
   @override
+  Future<SignUpOutcome> signUp(
+    String emailAddress,
+    String password,
+    SignUpModel user,
+  ) async {
+    return SignUpOutcome.registered;
+  }
+
+  @override
   Future<SignInResult> signIn(String emailAddress, String password) async {
     await Future.delayed(const Duration(seconds: 2));
 
@@ -29,6 +38,7 @@ class FakeAuthService implements AuthService {
     }
   }
 
+  @override
   Future<void> signOut() async {
     await Future.delayed(const Duration(seconds: 2));
     return;

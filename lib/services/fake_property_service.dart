@@ -32,12 +32,12 @@ class FakePropertyService implements PropertyService {
     if (buildingId == '01') {
       for (int floor = 1; floor <= 4; floor++) {
         for (int unit = 1; unit <= 14; unit++) {
-          final String aptNumber = '$floor${unit.toString().padLeft(2, '0')}';
+          final String unitNumber = '$floor${unit.toString().padLeft(2, '0')}';
           units.add(
             UnitModel(
-              id: 'unit-$aptNumber',
+              id: 'unit-$unitNumber',
               buildingId: '01',
-              aptNumber: aptNumber,
+              unitNumber: unitNumber,
             ),
           );
         }
