@@ -1,6 +1,8 @@
 begin;
+  -- Create table to store test results --
   create temp table results(id text, exp_outcome text, actual_outcome text, result text);
 
+  -- Function to create test personas --
   CREATE FUNCTION PG_TEMP.CREATE_PERSONA(p_last_name text, p_building_id uuid, p_unit_id uuid, p_role user_role, p_validation_status validation_status, p_is_active boolean)
   RETURNS uuid AS $$
   declare
@@ -28,6 +30,16 @@ begin;
   END $$
   LANGUAGE PLPGSQL;
 
+  -- Function to set claim to given user id --
+  CREATE FUNCTION PG_TEMP.ACT_AS(p_id uuid)
+  RETURNS void AS $$
+  BEGIN
+    -- Switch to given user --
+      PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', p_id)::text, true);
+      set local role authenticated;
+  END $$
+  LANGUAGE PLPGSQL;
+
   DO $$
   DECLARE
     v_test_id text;
@@ -36,6 +48,7 @@ begin;
     v_result text;
     v_rows_affected integer;
     v_setup_ok boolean := false;
+    v_tenant_a uuid;
     v_target uuid;
     v_test_setup_ok boolean := false;
 
@@ -149,12 +162,12 @@ begin;
       v_exp_outcome := '42501';
 
       -- Create Test Persona and remove from public.users --
+      SELECT PG_TEMP.CREATE_PERSONA('tenant_a', '287ccd41-0387-46bc-b6b9-a9f1bd0d6159', 'cc20c706-9cc7-4f42-83d5-4d11ccff9a52', 'tenant' :: user_role, 'approved' :: validation_status, true) INTO v_tenant_a;
       SELECT PG_TEMP.CREATE_PERSONA('target_persona', '287ccd41-0387-46bc-b6b9-a9f1bd0d6159', 'cc20c706-9cc7-4f42-83d5-4d11ccff9a52', 'tenant' :: user_role, 'approved' :: validation_status, true) INTO v_target;
       DELETE FROM public.users WHERE(id = v_target);      
 
       -- Switch to new user --
-      set local request.jwt.claims = '{"sub": "dea4ab26-e4e5-4168-95e7-c8af24cc51cf"}';
-      set local role authenticated;
+      PERFORM PG_TEMP.ACT_AS(v_tenant_a);
 
       v_test_setup_ok := true;
 
