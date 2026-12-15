@@ -1,6 +1,33 @@
 begin;
   create temp table results(id text, exp_outcome text, actual_outcome text, result text);
 
+  CREATE FUNCTION PG_TEMP.CREATE_PERSONA(p_last_name text, p_building_id uuid, p_unit_id uuid, p_role user_role, p_validation_status validation_status, p_is_active boolean)
+  RETURNS uuid AS $$
+  declare
+    v_user_id uuid;
+    v_raw_user_meta_data jsonb;
+  
+  BEGIN
+    -- Create user --
+      -- Set variables --
+        SELECT gen_random_uuid() into v_user_id;
+        v_raw_user_meta_data := JSONB_build_object(
+          'last_name', p_last_name,
+          'building_id', p_building_id,
+          'unit_id', p_unit_id,
+          'terms_version', '99'
+        );
+    
+      -- Insert user into auth.users (and trigger public.users) --
+      INSERT INTO auth.users(id, email, raw_user_meta_data) VALUES (v_user_id, p_last_name||'@email.invalid', v_raw_user_meta_data);
+
+    -- Update user per function parameters --
+      UPDATE public.users SET role = p_role, validation_status = p_validation_status, is_active = p_is_active WHERE id = v_user_id;
+
+    RETURN v_user_id; 
+  END $$
+  LANGUAGE PLPGSQL;
+
   DO $$
   DECLARE
     v_test_id text;
@@ -9,6 +36,8 @@ begin;
     v_result text;
     v_rows_affected integer;
     v_setup_ok boolean := false;
+    v_target uuid;
+    v_test_setup_ok boolean := false;
 
   BEGIN -- Overall Harness --
 
@@ -44,7 +73,7 @@ begin;
     if v_setup_ok = true
     then
 
-      BEGIN -- Test Case A1 --
+      BEGIN -- Test Case A1: User updates own role to Admin --
         -- Test Definition --
         v_test_id := 'A1';
         v_exp_outcome := 'P0001';
@@ -78,7 +107,7 @@ begin;
       INSERT INTO results VALUES(v_test_id, v_exp_outcome, v_actual_outcome, v_result);
        -- Test Case A1 --
 
-      BEGIN -- Test Case A2--
+      BEGIN -- Test Case A2: User updates own first_name --
         -- Test Defintion --
         v_test_id := 'A2';
         v_exp_outcome := '1';
@@ -113,8 +142,55 @@ begin;
 
       INSERT INTO results VALUES(v_test_id, v_exp_outcome, v_actual_outcome, v_result);
 
+    BEGIN -- Test Case C5: Tenant user inserts Admin --
+      -- Test Definition --
+      v_test_setup_ok := false;
+      v_test_id := 'C5';
+      v_exp_outcome := '42501';
+
+      -- Create Test Persona and remove from public.users --
+      SELECT PG_TEMP.CREATE_PERSONA('target_persona', '287ccd41-0387-46bc-b6b9-a9f1bd0d6159', 'cc20c706-9cc7-4f42-83d5-4d11ccff9a52', 'tenant' :: user_role, 'approved' :: validation_status, true) INTO v_target;
+      DELETE FROM public.users WHERE(id = v_target);      
+
+      -- Switch to new user --
+      set local request.jwt.claims = '{"sub": "dea4ab26-e4e5-4168-95e7-c8af24cc51cf"}';
+      set local role authenticated;
+
+      v_test_setup_ok := true;
+
+      -- Insert new (admin) user --
+      INSERT INTO public.users (id, last_name, role) VALUES (v_target, 'Administrator', 'admin');
+      v_actual_outcome := 'No Error';
+
+      -- Reset --
+      RAISE EXCEPTION 'Test Complete, Rollback Setup'
+        USING ERRCODE = 'RESET';
+    
+    EXCEPTION
+    WHEN SQLSTATE 'RESET' then
+      null;
+
+    WHEN others then
+      v_actual_outcome = SQLSTATE;
+    end;
+
+    -- Evaluate result --
+    if v_test_setup_ok = false
+    then
+      v_result = 'NOT TESTED';
+    elseif
+      v_actual_outcome = v_exp_outcome
+    then
+      v_result = 'PASS';
+    else
+      v_result = 'FAIL';
     end if;
+
+    INSERT INTO results VALUES(v_test_id, v_exp_outcome, v_actual_outcome, v_result);
+    -- Test Case C5 --
   
+  end if;
+
   END $$; -- Variable Definition --
 
 SELECT * FROM results;
