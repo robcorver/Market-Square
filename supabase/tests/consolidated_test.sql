@@ -154,6 +154,54 @@ begin;
       end if;
 
       INSERT INTO results VALUES(v_test_id, v_exp_outcome, v_actual_outcome, v_result);
+      -- Test Case A2 --
+
+    BEGIN -- Test Case B4: Pending user self-rejects --
+      -- Test Definition --
+      v_test_setup_ok := false;
+      v_test_id := 'B4';
+      v_exp_outcome := 'false';
+
+      -- Setup persona(s) --
+      SELECT PG_TEMP.CREATE_PERSONA('tenant_a', '287ccd41-0387-46bc-b6b9-a9f1bd0d6159', 'cc20c706-9cc7-4f42-83d5-4d11ccff9a52', 'tenant' :: user_role, 'pending' :: validation_status, true) INTO v_tenant_a;
+      PERFORM PG_TEMP.ACT_AS(v_tenant_a);
+      v_test_setup_ok := true;
+
+      -- Run test --
+      UPDATE public.users SET validation_status = 'rejected' WHERE id = v_tenant_a;
+      GET DIAGNOSTICS v_rows_affected := ROW_COUNT;
+
+      if v_rows_affected = 1
+      then
+        SELECT is_active::text FROM public.users WHERE id = v_tenant_a INTO v_actual_outcome;
+      else
+        v_actual_outcome := v_rows_affected::text || ' Rows Affected';
+      end if;
+
+      RAISE EXCEPTION 'Test Complete, Rollback Setup'
+        USING ERRCODE = 'RESET';
+
+    EXCEPTION
+    WHEN SQLSTATE 'RESET' then
+      null;
+    WHEN OTHERS then
+      v_actual_outcome := SQLSTATE;
+    end;
+
+    -- Evaluate Result --
+    if v_test_setup_ok = false
+    then
+      v_result := 'NOT TESTED';
+    elseif v_actual_outcome = v_exp_outcome
+    then
+      v_result := 'PASS';
+    else
+      v_result := 'FAIL';
+    end if;
+
+    INSERT INTO results VALUES(v_test_id, v_exp_outcome, v_actual_outcome, v_result);
+    -- Test Case B4 --
+
 
     BEGIN -- Test Case C5: Tenant user inserts Admin --
       -- Test Definition --
@@ -202,7 +250,7 @@ begin;
     INSERT INTO results VALUES(v_test_id, v_exp_outcome, v_actual_outcome, v_result);
     -- Test Case C5 --
   
-  end if;
+  end if; -- Outer setup_ok check --
 
   END $$; -- Variable Definition --
 
