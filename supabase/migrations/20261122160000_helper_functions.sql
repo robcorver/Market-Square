@@ -149,6 +149,23 @@ begin
     raise exception 'Invalid permissions';
   end if;
 
+  if (new.role <> old.role) 
+  AND (
+    ((
+      (new.role <> 'support' AND old.role <> 'support')
+         AND NOT public.is_admin_or_support())
+    OR
+    (
+      (new.role = 'support' OR old.role = 'support')
+        AND NOT public.is_support()
+    ))
+    AND
+      auth.uid() is not null
+  )
+  then
+    RAISE EXCEPTION 'Invalid permissions';
+  end if;
+
   if new.validation_status = 'rejected' then
     new.is_active := false;
   end if;
